@@ -32,6 +32,10 @@ endif()
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# CMake 4.3+ auto-enables "import std" for C++23 targets (e.g. the randomizer mod), which
+# resolves the host libstdc++ std.cc under the Android NDK and fails. We do not use import std.
+set(CMAKE_CXX_MODULE_STD OFF)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 set(CMAKE_COLOR_DIAGNOSTICS ON)
