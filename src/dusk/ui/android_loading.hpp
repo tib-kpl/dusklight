@@ -77,6 +77,35 @@ inline bool call(const char* name, bool returnsBool = false) noexcept {
 #endif
 }
 
+// Shows the Android dialog listing the app folder of each mounted volume (internal / SD card).
+inline void choose_storage(const char* currentPath) noexcept {
+#if defined(__ANDROID__)
+    auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+    if (!env) {
+        return;
+    }
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+    if (!activity) {
+        return;
+    }
+    auto cls = env->GetObjectClass(activity);
+    auto method = env->GetMethodID(cls, "chooseStorage", "(Ljava/lang/String;)V");
+    if (method) {
+        auto current = env->NewStringUTF(currentPath);
+        env->CallVoidMethod(activity, method, current);
+        env->DeleteLocalRef(current);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+    }
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(activity);
+#else
+    (void)currentPath;
+#endif
+}
+
 inline void hide() noexcept {
     call("hideLoading");
 }

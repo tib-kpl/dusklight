@@ -1,5 +1,6 @@
 package dev.twilitrealm.dusk;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
 import android.os.Bundle;
@@ -26,7 +27,12 @@ import android.widget.TextView;
 import dev.encounter.borealis.BorealisActivity;
 import org.libsdl.app.SDLSurface;
 
+import android.os.Environment;
+import android.text.format.Formatter;
+import android.widget.Toast;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,6 +41,7 @@ import java.io.OutputStream;
 public class DuskActivity extends BorealisActivity {
     private static final String TAG = "DuskActivity";
     private static native void nativeWakeRenderer();
+    private static native String nativeSetDataPath(String path);
     private FrameLayout loadingView;
     private TextView loadingTitle, loadingDetail, loadingTime;
     private ProgressBar loadingProgress;
@@ -102,6 +109,51 @@ public class DuskActivity extends BorealisActivity {
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    // Called from the native settings pane. Lists the app folder (Android/data/<pkg>/files) of every
+    // mounted volume with its free space: index 0 is internal storage, the others are SD cards or USB.
+    public void chooseStorage(String currentPath) {
+        runOnUiThread(() -> {
+            File[] dirs = getExternalFilesDirs(null);
+            List<File> volumes = new ArrayList<>();
+            if (dirs != null) {
+                for (File dir : dirs) {
+                    if (dir != null && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(dir))) {
+                        volumes.add(dir);
+                    }
+                }
+            }
+            if (volumes.isEmpty()) {
+                Toast.makeText(this, "Aucun stockage disponible", Toast.LENGTH_LONG).show();
+                return;
+            }
+            String[] labels = new String[volumes.size()];
+            int checked = -1;
+            int sd = 0;
+            for (int i = 0; i < labels.length; i++) {
+                File dir = volumes.get(i);
+                String name = dirs[0] != null && dirs[0].equals(dir) ? "Stockage interne" : "Carte SD " + (++sd);
+                labels[i] = name + " (" + Formatter.formatFileSize(this, dir.getUsableSpace()) + " libres)";
+                if (currentPath != null && new File(currentPath).equals(dir)) {
+                    checked = i;
+                }
+            }
+            new AlertDialog.Builder(this)
+                .setTitle("Stockage de l'application")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    File chosen = volumes.get(which);
+                    if (chosen.equals(new File(currentPath == null ? "" : currentPath))) {
+                        return;
+                    }
+                    String error = nativeSetDataPath(chosen.getAbsolutePath());
+                    Toast.makeText(this, error != null ? error
+                        : "Les données seront transférées au prochain démarrage.", Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+        });
     }
 
     public void prepareDiscSelection() {

@@ -1,6 +1,7 @@
 #include "settings.hpp"
 #include "localization.hpp"
 
+#include "android_loading.hpp"
 #include "bool_button.hpp"
 #include "controller_config.hpp"
 #include "graphics_tuner.hpp"
@@ -592,6 +593,15 @@ SettingsWindow::SettingsWindow(bool prelaunch) : mPrelaunch(prelaunch) {
                                     },
                                     &data_folder_dialog_callback);
                             });
+#if defined(__ANDROID__)
+                        pane.add_button(android_text("App Storage (Internal / SD)",
+                                            "Stockage de l'app (interne / SD)"))
+                            .on_pressed([] {
+                                const auto current =
+                                    borealis::io::fs_path_to_string(data::configured_data_path());
+                                android_loading::choose_storage(current.c_str());
+                            });
+#endif
 #if defined(_WIN32)
                         pane.add_button(android_text("Portable Mode", "Mode portable"))
                             .on_pressed([] {
